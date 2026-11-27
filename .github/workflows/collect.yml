@@ -1,0 +1,80 @@
+name: collect-sub
+
+on:
+  schedule:
+    # 每天 18:00 UTC = 次日 02:00 北京时间
+    - cron: "0 18 * * *"
+    # 每 6 小时兜底再跑一次, GitHub 定时任务高峰期会延迟, 多点冗余
+    - cron: "0 6 * * *"
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "crawler/**"
+      - ".github/workflows/collect.yml"
+
+# 同组串行, 避免两次运行同时改 dist/
+concurrency:
+  group: collect-sub
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: 采集并生成订阅
+        env:
+          MAX_NODES: "300"
+          PROBE_TIMEOUT: "2.5"
+          PROBE_WORKERS: "64"
+          MAX_PER_HOST: "12"
+        run: python crawler/collect.py
+
+      - name: 提交 dist/
+        run: |
+          git config user.name  "yg-bot"
+          git config user.email "yg-bot@users.noreply.github.com"
+          git add dist
+          if git diff --cached --quiet; then
+            echo "订阅无变化, 跳过提交"
+          else
+            git commit -m "chore(sub): 自动更新订阅 $(date -u '+%Y-%m-%d %H:%M') UTC [skip ci]"
+            git push
+          fi
+
+      - name: 汇总
+        run: |
+          echo '### 订阅状态' >> $GITHUB_STEP_SUMMARY
+          echo '```json' >> $GITHUB_STEP_SUMMARY
+          cat dist/stats.json >> $GITHUB_STEP_SUMMARY
+          echo '```' >> $GITHUB_STEP_SUMMARY
+
+  # 可选加速: 仓库开过 Pages 就顺带发布; 没开也不影响 App
+  # (App 默认走 raw.githubusercontent, push 即生效)
+  pages:
+    needs: collect
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+      - id: deployment
+        uses: actions/deploy-pages@v4

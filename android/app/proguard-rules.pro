@@ -1,0 +1,3 @@
+-keep class libv2ray.** { *; }
+-keep class com.tencent.** { *; }
+-dontwarn libv2ray.**

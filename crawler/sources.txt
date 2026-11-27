@@ -1,0 +1,22 @@
+# YG VPN Hub 采集源
+# 格式: 名称|订阅地址
+# 支持: base64 订阅 / 明文链接列表 / HTML 页面 (脚本会自行抽取协议链接)
+# 想加源就加一行, 无效源会自动跳过, 不会中断采集
+# 建议: 同一源不要重复, 源过多会拖长运行时间 (每个源 20s 超时)
+
+# ---- GitHub 类聚合仓库 (raw 直链) ----
+barry-far/V2ray-Configs|https://raw.githubusercontent.com/barry-far/V2ray-Configs/main/All_Configs_Sub.txt
+Epodonios/v2ray-configs|https://raw.githubusercontent.com/Epodonios/v2ray-configs/main/All_Configs_Sub.txt
+mahdibland/V2RayAggregator|https://raw.githubusercontent.com/mahdibland/V2RayAggregator/master/sub/sub_merge.txt
+Pawdroid/Free-servers|https://raw.githubusercontent.com/Pawdroid/Free-servers/main/sub
+ripaojiedian/freenode|https://raw.githubusercontent.com/ripaojiedian/freenode/main/sub
+aiboboxx/v2rayfree|https://raw.githubusercontent.com/aiboboxx/v2rayfree/main/v2
+freefq/free|https://raw.githubusercontent.com/freefq/free/master/v2
+mfuu/v2ray|https://raw.githubusercontent.com/mfuu/v2ray/master/v2ray
+peasoft/NoMoreWalls|https://raw.githubusercontent.com/peasoft/NoMoreWalls/master/list.txt
+ermaozi/get_subscribe|https://raw.githubusercontent.com/ermaozi/get_subscribe/main/subscribe/v2ray.txt
+ts-sf/fly|https://raw.githubusercontent.com/ts-sf/fly/main/v2
+vveg26/getProxy|https://raw.githubusercontent.com/vveg26/getProxy/main/dist/v2ray.config.txt
+
+# ---- 自建/自有源示例 (换成你自己的即可) ----
+# 我的节点|https://raw.githubusercontent.com/[GITHUB_USER]/[REPO]/main/dist/sub.txt
