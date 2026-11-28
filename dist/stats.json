@@ -1,10 +1,12 @@
 {
- "updated": "2026-11-27T18:55:28Z",
+ "updated": "2026-11-28T06:52:23Z",
  "count": 300,
  "sources_total": 12,
  "sources_ok": 7,
  "by_proto": {
-  "trojan": 47,
-  "vmess": 253
+  "ss": 2,
+  "trojan": 70,
+  "vless": 2,
+  "vmess": 226
  }
 }
