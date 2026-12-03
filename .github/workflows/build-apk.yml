@@ -37,6 +37,21 @@ jobs:
           ls "$ANDROID_HOME/platforms" || true
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null 2>&1 || true
 
+      - name: 缓存 Xray 内核
+        uses: actions/cache@v4
+        with:
+          path: android/app/libs/libv2ray.aar
+          key: libv2ray-v26.12.2
+
+      - name: 拉取 Xray 内核 aar
+        run: |
+          mkdir -p android/app/libs
+          if [ ! -f android/app/libs/libv2ray.aar ]; then
+            curl -sSL --retry 3 -o android/app/libs/libv2ray.aar \
+              https://github.com/2dust/AndroidLibXrayLite/releases/download/v26.12.2/libv2ray.aar
+          fi
+          ls -lh android/app/libs
+
       - name: 构建 APK
         working-directory: android
         run: gradle assembleDebug --no-daemon --stacktrace

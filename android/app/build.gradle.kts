@@ -21,6 +21,7 @@ android {
         buildConfigField("String", "SUB_USER", "\"$subUser\"")
         buildConfigField("String", "SUB_REPO", "\"$subRepo\"")
         buildConfigField("String", "SUB_URL", "\"https://raw.githubusercontent.com/$subUser/$subRepo/main/dist/sub.txt\"")
+        ndk { abiFilters += listOf("arm64-v8a") }
     }
 
     buildFeatures {

@@ -82,23 +82,16 @@ class XrayService : VpnService() {
         }
 
         if (!XrayBridge.available()) {
-            if (!XrayBridge.ensure()) {
-                Toast.makeText(this,
-                    "未集成 Xray 内核: 在 app/build.gradle.kts 启用 AndroidLibXrayLite 依赖后重新打包",
-                    Toast.LENGTH_LONG).show()
-                stopSelf()
-                return START_NOT_STICKY
-            }
+            Toast.makeText(this,
+                "未集成 Xray 内核: 把 libv2ray.aar 放进 android/app/libs 后重新打包",
+                Toast.LENGTH_LONG).show()
+            stopSelf()
+            return START_NOT_STICKY
         }
 
         val assetDir = File(filesDir, "xray").apply { mkdirs() }
         File(filesDir, "config.json").writeText(config)
-
-        if (!XrayBridge.startXray(config, assetDir.absolutePath)) {
-            Toast.makeText(this, "Xray 内核启动失败", Toast.LENGTH_SHORT).show()
-            stopSelf()
-            return START_NOT_STICKY
-        }
+        XrayBridge.initEnv(assetDir.absolutePath)
 
         try {
             val builder = Builder()
@@ -116,8 +109,12 @@ class XrayService : VpnService() {
 
             val fd = tun.detachFd()
             tunRef = android.os.ParcelFileDescriptor.adoptFd(fd)
-            if (!XrayBridge.startVpn(fd, "1.1.1.1", "8.8.8.8")) {
-                Log.w(TAG, "startVpn 不可用; 若内核提供其它 TUN 接口请在 XrayBridge 适配")
+            if (!XrayBridge.start(config, fd)) {
+                Log.w(TAG, "内核 startLoop 失败")
+                Toast.makeText(this, "内核启动失败, 详见 logcat", Toast.LENGTH_SHORT).show()
+                teardown()
+                stopSelf()
+                return START_NOT_STICKY
             }
             running = true
             currentName = node.name
@@ -136,8 +133,7 @@ class XrayService : VpnService() {
     private var tunRef: android.os.ParcelFileDescriptor? = null
 
     private fun teardown() {
-        runCatching { XrayBridge.stopVpn() }
-        runCatching { XrayBridge.stopXray() }
+        runCatching { XrayBridge.stop() }
         runCatching { tunRef?.close() }
         tunRef = null
         running = false

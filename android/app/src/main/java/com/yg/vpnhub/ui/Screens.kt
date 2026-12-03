@@ -695,7 +695,7 @@ fun SettingsScreen(vm: AppViewModel) {
             Column(Modifier.padding(14.dp)) {
                 SettingRow("当前节点数", nodes.size.toString())
                 HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.4f))
-                SettingRow("连接引擎", if (com.yg.vpnhub.XrayBridge.available()) "Xray 已加载" else "未集成 (仅订阅功能)")
+                SettingRow("连接引擎", com.yg.vpnhub.XrayBridge.version() ?: if (com.yg.vpnhub.XrayBridge.available()) "内核已加载" else "未集成 (仅订阅功能)")
                 HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.4f))
                 Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text("本地缓存", modifier = Modifier.weight(1f), fontSize = 14.sp)
