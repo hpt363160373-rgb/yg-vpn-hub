@@ -8,33 +8,33 @@ import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.Worker
 import androidx.work.WorkerParameters
+import kotlinx.coroutines.runBlocking
 import java.util.concurrent.TimeUnit
 
-/** 每 6 小时后台拉一次订阅; 服务器端每天 02:00 已更新, 手机侧保证当天可见 */
+/** 后台按设置的间隔刷新全部启用的订阅。 */
 class RefreshWorker(ctx: Context, p: WorkerParameters) : Worker(ctx, p) {
     override fun doWork(): Result {
-        val nodes = kotlinx.coroutines.runBlocking {
-            SubscriptionRepo.refresh(applicationContext)
-        }
-        return if (nodes != null) Result.success() else Result.retry()
+        val ctx = applicationContext
+        val list = SubStore.sources(ctx)
+        val updated = runBlocking { SubStore.updateAll(ctx, list) }
+        SubStore.saveSources(ctx, updated)
+        return if (updated.any { it.count > 0 }) Result.success() else Result.retry()
     }
 
     companion object {
         private const val NAME = "sub-refresh"
 
-        fun schedule(ctx: Context, on: Boolean = true) {
+        fun schedule(ctx: Context, on: Boolean, hours: Long = 6) {
             val wm = WorkManager.getInstance(ctx)
-            if (!on) {
-                wm.cancelUniqueWork(NAME)
-                return
-            }
-            val req = PeriodicWorkRequestBuilder<RefreshWorker>(6, TimeUnit.HOURS)
+            wm.cancelUniqueWork(NAME)
+            if (!on) return
+            val h = hours.coerceIn(1, 24)
+            val req = PeriodicWorkRequestBuilder<RefreshWorker>(h, TimeUnit.HOURS)
                 .setConstraints(
                     Constraints.Builder()
                         .setRequiredNetworkType(NetworkType.CONNECTED)
                         .build()
                 )
-                .setInitialDelay(10, TimeUnit.MINUTES)
                 .build()
             wm.enqueueUniquePeriodicWork(NAME, ExistingPeriodicWorkPolicy.UPDATE, req)
         }

@@ -4,9 +4,8 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
-// 改成你的 GitHub 用户名和仓库名。订阅地址自动推导:
-// 主 raw.githubusercontent (push 即生效), 备 GitHub Pages (可选)
-val subUser = "YG-USER"
+// 内置订阅: 指向本仓库 dist/ (由 Actions 每日采集), 多路回退在 SubStore 里
+val subUser = "hpt363160373-rgb"
 val subRepo = "yg-vpn-hub"
 
 android {
@@ -17,10 +16,11 @@ android {
         applicationId = "com.yg.vpnhub"
         minSdk = 26
         targetSdk = 34
-        versionCode = 1
-        versionName = "1.0.0"
-        buildConfigField("String", "SUB_URL", "\"https://raw.githubusercontent.com/$subUser/$subRepo/main/dist/sub.json\"")
-        buildConfigField("String", "PAGES_URL", "\"https://$subUser.github.io/$subRepo/sub.json\"")
+        versionCode = 2
+        versionName = "1.2.0"
+        buildConfigField("String", "SUB_USER", "\"$subUser\"")
+        buildConfigField("String", "SUB_REPO", "\"$subRepo\"")
+        buildConfigField("String", "SUB_URL", "\"https://raw.githubusercontent.com/$subUser/$subRepo/main/dist/sub.txt\"")
     }
 
     buildFeatures {
@@ -32,16 +32,20 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
+
     kotlinOptions { jvmTarget = "17" }
 
     packaging {
-        resources.excludes += setOf("META-INF/*")
+        resources.excludes += setOf("META-INF/*", "META-INF/**")
     }
 
     buildTypes {
+        debug {
+            applicationIdSuffix = ""
+        }
         release {
-            isMinifyEnabled = true
-            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            isMinifyEnabled = false
+            signingConfig = signingConfigs.getByName("debug")
         }
     }
 }
@@ -55,14 +59,15 @@ dependencies {
     implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.8.6")
     implementation(platform("androidx.compose:compose-bom:2024.09.03"))
     implementation("androidx.compose.ui:ui")
+    implementation("androidx.compose.ui:ui-graphics")
+    implementation("androidx.compose.foundation:foundation")
     implementation("androidx.compose.material3:material3")
-    implementation("androidx.compose.ui:ui-tooling-preview")
+    implementation("androidx.compose.material:material-icons-extended")
     implementation("androidx.work:work-runtime-ktx:2.9.1")
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.1")
 
-    // Xray 内核 (与 v2rayNG 同源)。首次构建前把 [版本] 换成
-    // jitpack.io 上 AndroidLibXrayLite 的最新 release 号。
-    // 坐标/版本见: https://jitpack.io/#torinko/AndroidLibXrayLite
-    // implementation("com.github.torinko:AndroidLibXrayLite:[版本]")
+    // 可选: 把 AndroidLibXrayLite 的 aar 放进 app/libs 即自动接入内核
+    implementation(fileTree(mapOf("dir" to "libs", "include" to listOf("*.aar", "*.jar"))))
 
     debugImplementation("androidx.compose.ui:ui-tooling")
 }
