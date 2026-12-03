@@ -149,26 +149,27 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         if (testing.value || nodes.value.isEmpty()) return
         viewModelScope.launch {
             testing.value = true
-            val sem = Semaphore(24)
+            val sem = Semaphore(if (Latency.realMode) 2 else 24)
             val targets = nodes.value
             targets.map { n ->
                 async(Dispatchers.IO) {
                     sem.withPermit {
-                        val ms = Latency.tcp(n.server, n.port)
+                        val ms = Latency.measure(n)
                         withContext(Dispatchers.Main) { setLatency(n.id, ms) }
                     }
                 }
             }.awaitAll()
             testing.value = false
             val best = nodes.value.filter { it.latency > 0 }.minByOrNull { it.latency }
-            setToast(if (best != null) "测速完成 · 最快 ${best.latency}ms" else "测速完成 · 无可用节点")
+            val mode = if (Latency.realMode) "真实可用" else "TCP 端口通"
+            setToast(if (best != null) "$mode · 最快 ${best.latency}ms" else "$mode · 无可用节点")
         }
     }
 
     fun testOne(id: String) {
         val n = nodes.value.firstOrNull { it.id == id } ?: return
         viewModelScope.launch {
-            val ms = Latency.tcp(n.server, n.port)
+            val ms = Latency.measure(n)
             setLatency(id, ms)
         }
     }

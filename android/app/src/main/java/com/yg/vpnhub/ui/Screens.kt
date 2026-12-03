@@ -697,6 +697,11 @@ fun SettingsScreen(vm: AppViewModel) {
                 HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.4f))
                 SettingRow("连接引擎", com.yg.vpnhub.XrayBridge.version() ?: if (com.yg.vpnhub.XrayBridge.available()) "内核已加载" else "未集成 (仅订阅功能)")
                 HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.4f))
+                SettingRow(
+                    "测速方式",
+                    if (com.yg.vpnhub.Latency.realMode) "真实代理探测 (准, 慢)" else "TCP 端口探测 (快, 不代表能用)"
+                )
+                HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.4f))
                 Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text("本地缓存", modifier = Modifier.weight(1f), fontSize = 14.sp)
                     TextButton(onClick = { vm.clearCache() }) { Text("清空") }

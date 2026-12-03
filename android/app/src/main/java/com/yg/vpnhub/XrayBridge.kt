@@ -49,6 +49,28 @@ object XrayBridge {
         }
     }.getOrNull()
 
+    /** 独立控制器: 每次真实测速用一个, 用完 stopLoop, 不影响主隧道 */
+    fun createController(): Any? {
+        if (!ensure()) return null
+        val iface = runCatching { Class.forName("libv2ray.CoreCallbackHandler") }.getOrNull() ?: return null
+        val proxy = callbackProxy() ?: return null
+        return runCatching { libClass?.getMethod("newCoreController", iface)?.invoke(null, proxy) }.getOrNull()
+    }
+
+    fun startLoop(ctl: Any, configJson: String, tunFd: Int): Boolean {
+        val m = runCatching {
+            ctl.javaClass.getMethod("startLoop", String::class.java, Int::class.javaPrimitiveType)
+        }.getOrNull() ?: return false
+        return runCatching { m.invoke(ctl, configJson, tunFd); true }.getOrElse {
+            Log.w(TAG, "startLoop: ${it.cause?.message ?: it.message}")
+            false
+        }
+    }
+
+    fun stopLoop(ctl: Any) {
+        runCatching { ctl.javaClass.getMethod("stopLoop").invoke(ctl) }
+    }
+
     private fun controller(): Any? {
         controller?.let { return it }
         if (!ensure()) return null
@@ -64,16 +86,7 @@ object XrayBridge {
     /** tunFd: VpnService.establish() 的 fd; 传 0 表示不起 TUN */
     fun start(configJson: String, tunFd: Int): Boolean {
         val ctl = controller() ?: return false
-        val m = runCatching {
-            ctl.javaClass.getMethod("startLoop", String::class.java, Int::class.javaPrimitiveType)
-        }.getOrNull() ?: return false.also { Log.e(TAG, "startLoop 不存在") }
-        return runCatching {
-            m.invoke(ctl, configJson, tunFd)
-            true
-        }.getOrElse {
-            Log.e(TAG, "startLoop 失败: ${it.cause?.message ?: it.message}")
-            false
-        }
+        return startLoop(ctl, configJson, tunFd)
     }
 
     fun stop() {

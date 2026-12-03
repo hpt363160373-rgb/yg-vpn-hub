@@ -14,6 +14,10 @@ YG VPN Hub - 免费订阅采集器
   PROBE_WORKERS 并发线程, 默认 64
   FETCH_TIMEOUT 拉取单源超时秒, 默认 20
   MAX_PER_HOST  单域名最多保留节点数, 默认 12 (防单源刷屏)
+  VERIFY        1=真实代理探测(默认, 需 xray), 0=只测 TCP 端口
+  XRAY_BIN      xray 可执行文件, CI 里由 workflow 下载
+  VERIFY_WORKERS 真实探测并发进程数, 默认 8
+  VERIFY_TIMEOUT 单节点真实探测超时秒, 默认 6
 """
 from __future__ import annotations
 
@@ -32,6 +36,12 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime, timezone
 from urllib.parse import parse_qs, unquote, urlsplit
 from urllib.request import Request, urlopen
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+try:
+    from verify import verify_nodes  # 真实代理探测
+except Exception:  # noqa: BLE001
+    verify_nodes = None
 
 UA = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
       "(KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36")
@@ -415,22 +425,43 @@ def main() -> int:
     print(f"[*] 主机限流后 {len(nodes)} 条, 开始测活 (并发 {workers}, 超时 {probe_timeout}s)")
 
     t0 = time.time()
-    with ThreadPoolExecutor(max_workers=workers) as pool:
-        futs = {pool.submit(probe, n["server"], n["port"], probe_timeout): n for n in nodes}
-        done = 0
-        for fut in as_completed(futs):
-            n = futs[fut]
-            n["latency"] = fut.result()
-            done += 1
-            if done % 200 == 0:
-                print(f"    探测 {done}/{len(nodes)}  {time.time() - t0:.0f}s")
+    verify_on = os.environ.get("VERIFY", "1") == "1" and verify_nodes is not None
+    if verify_on:
+        print(f"[*] 真实代理探测 (xray, 并发 {os.environ.get('VERIFY_WORKERS','8')}, "
+              f"超时 {os.environ.get('VERIFY_TIMEOUT','6')}s), 只保留能真正连通的节点")
+        try:
+            alive = verify_nodes(
+                nodes,
+                timeout=float(os.environ.get("VERIFY_TIMEOUT", "6")),
+                workers=int(os.environ.get("VERIFY_WORKERS", "8")),
+                progress=lambda d, t, o: print(f"    探测 {d}/{t}  可用 {o}  {time.time()-t0:.0f}s"),
+            )[:max_nodes]
+            for n in alive:
+                n["verified"] = True
+            print(f"[*] 真实可用 {len(alive)} 条, 用时 {time.time()-t0:.0f}s")
+            if not alive:
+                print("[!] 真实探测 0 条可用, 跳过写出以保留上次订阅")
+                return 0
+        except Exception as e:  # noqa: BLE001
+            print(f"[!] 真实探测失败({e}), 退回 TCP 测活", file=sys.stderr)
+            verify_on = False
 
-    alive = sorted([n for n in nodes if n["latency"] > 0], key=lambda x: x["latency"])[:max_nodes]
-    print(f"[*] 存活 {len(alive)} 条, 用时 {time.time() - t0:.0f}s")
-    if not alive:
-        # 测活全挂多半是 runner 网络问题, 保留上一次的订阅文件
-        print("[!] 存活 0 条, 跳过写出以保留上次订阅")
-        return 0
+    if not verify_on:
+        with ThreadPoolExecutor(max_workers=workers) as pool:
+            futs = {pool.submit(probe, n["server"], n["port"], probe_timeout): n for n in nodes}
+            done = 0
+            for fut in as_completed(futs):
+                n = futs[fut]
+                n["latency"] = fut.result()
+                done += 1
+                if done % 200 == 0:
+                    print(f"    探测 {done}/{len(nodes)}  {time.time() - t0:.0f}s")
+
+        alive = sorted([n for n in nodes if n["latency"] > 0], key=lambda x: x["latency"])[:max_nodes]
+        print(f"[*] TCP 存活 {len(alive)} 条, 用时 {time.time() - t0:.0f}s")
+        if not alive:
+            print("[!] 存活 0 条, 跳过写出以保留上次订阅")
+            return 0
 
     for i, n in enumerate(alive, 1):
         n["name"] = decorate_name(n.get("name", ""), n["proto"], i)
@@ -447,6 +478,7 @@ def main() -> int:
             "id": n["id"], "proto": n["proto"], "name": n["name"],
             "server": n["server"], "port": n["port"],
             "latency": n["latency"], "tls": bool(n["tls"]), "raw": n["raw"],
+            "verified": bool(n.get("verified", False)),
         } for n in alive],
     }
 
@@ -460,6 +492,7 @@ def main() -> int:
         f.write(to_clash(alive))
 
     stats = {k: v for k, v in out_json.items() if k != "nodes"}
+    stats["verify_mode"] = "real-proxy" if verify_on else "tcp"
     stats["by_proto"] = {p: sum(1 for n in alive if n["proto"] == p)
                          for p in sorted({n["proto"] for n in alive})}
     with open(os.path.join(out_dir, "stats.json"), "w", encoding="utf-8") as f:

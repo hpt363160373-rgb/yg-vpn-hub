@@ -6,7 +6,7 @@ import org.json.JSONObject
 /** Node -> xray 配置 JSON (socks 入口 10808, 供 tun2socks 使用)。 */
 object NodeConfigJson {
 
-    fun build(node: Node): String? {
+    fun build(node: Node, socksPort: Int = 10808): String? {
         val out = outbound(node) ?: return null
         return JSONObject()
             .put("log", JSONObject().put("loglevel", "warning"))
@@ -15,7 +15,7 @@ object NodeConfigJson {
                     JSONObject()
                         .put("tag", "socks-in")
                         .put("listen", "127.0.0.1")
-                        .put("port", 10808)
+                        .put("port", socksPort)
                         .put("protocol", "socks")
                         .put("settings", JSONObject().put("udp", true).put("auth", "noauth"))
                 )

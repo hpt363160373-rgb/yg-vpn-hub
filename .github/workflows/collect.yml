@@ -24,7 +24,7 @@ permissions:
 jobs:
   collect:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
 
@@ -32,12 +32,22 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: 采集并生成订阅
+      - name: 准备 xray 内核 (真实探测用)
+        run: |
+          curl -sSL --retry 3 -o /tmp/xray.zip https://github.com/XTLS/Xray-core/releases/latest/download/Xray-linux-64.zip
+          mkdir -p /tmp/xray && unzip -oq /tmp/xray.zip -d /tmp/xray && chmod +x /tmp/xray/xray
+          /tmp/xray/xray version | head -1
+
+      - name: 采集并生成订阅 (真实代理探测)
         env:
           MAX_NODES: "300"
           PROBE_TIMEOUT: "2.5"
           PROBE_WORKERS: "64"
           MAX_PER_HOST: "12"
+          VERIFY: "1"
+          VERIFY_WORKERS: "10"
+          VERIFY_TIMEOUT: "6"
+          XRAY_BIN: "/tmp/xray/xray"
         run: python crawler/collect.py
 
       - name: 提交 dist/
