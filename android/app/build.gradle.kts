@@ -38,6 +38,12 @@ android {
 
     packaging {
         resources.excludes += setOf("META-INF/*", "META-INF/**")
+        // 只保留 arm64, 砍掉 aar 里其它 ABI 的 so
+        jniLibs.excludes += setOf(
+            "lib/armeabi-v7a/**",
+            "lib/x86/**",
+            "lib/x86_64/**",
+        )
     }
 
     buildTypes {
