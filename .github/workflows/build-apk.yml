@@ -31,7 +31,11 @@ jobs:
         with:
           gradle-version: "8.7"
 
-      - uses: android-actions/setup-android@v3
+      - name: 检查 SDK
+        run: |
+          echo "ANDROID_HOME=$ANDROID_HOME"
+          ls "$ANDROID_HOME/platforms" || true
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null 2>&1 || true
 
       - name: 构建 APK
         working-directory: android
