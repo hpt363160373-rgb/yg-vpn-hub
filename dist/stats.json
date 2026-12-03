@@ -1,10 +1,11 @@
 {
- "updated": "2026-12-03T13:37:58Z",
- "count": 300,
+ "updated": "2026-12-03T17:20:55Z",
+ "count": 141,
  "sources_total": 12,
  "sources_ok": 7,
+ "verify_mode": "real-proxy",
  "by_proto": {
-  "trojan": 66,
-  "vmess": 234
+  "ss": 135,
+  "vmess": 6
  }
 }
