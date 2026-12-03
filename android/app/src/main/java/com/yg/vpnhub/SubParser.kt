@@ -324,7 +324,7 @@ object SubParser {
         val method = p[3]
         val pass = b64(p[5]).orEmpty()
         val q = if (params.isNotBlank()) query(params) else emptyMap()
-        val name = b64(q["remarks"]).orEmpty()
+        val name = b64(q["remarks"] ?: "").orEmpty()
         return Node(
             id = mkId("ssr", host, port, method + pass),
             proto = "ssr", name = name.ifBlank { "$host:$port" },

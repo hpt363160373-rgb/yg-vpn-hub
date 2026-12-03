@@ -23,7 +23,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     private val ctx: Context get() = getApplication<Application>()
     private val prefs = ctx.getSharedPreferences("yg_ui", Context.MODE_PRIVATE)
 
-    val sources = MutableStateFlow(SubStore.sources(ctx))
+    val sources = MutableStateFlow<List<SubSource>>(SubStore.sources(ctx).toList())
     val nodes = MutableStateFlow<List<Node>>(emptyList())
     val updating = MutableStateFlow(false)
     val testing = MutableStateFlow(false)
