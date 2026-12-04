@@ -18,6 +18,7 @@ YG VPN Hub - 免费订阅采集器
   XRAY_BIN      xray 可执行文件, CI 里由 workflow 下载
   VERIFY_WORKERS 真实探测并发进程数, 默认 8
   VERIFY_TIMEOUT 单节点真实探测超时秒, 默认 6
+  VERIFY_MAX_MS  只保留真实延迟 <= 该值(毫秒)的节点, 默认 300, 0=不限
 """
 from __future__ import annotations
 
@@ -435,7 +436,13 @@ def main() -> int:
                 timeout=float(os.environ.get("VERIFY_TIMEOUT", "6")),
                 workers=int(os.environ.get("VERIFY_WORKERS", "8")),
                 progress=lambda d, t, o: print(f"    探测 {d}/{t}  可用 {o}  {time.time()-t0:.0f}s"),
-            )[:max_nodes]
+            )
+            max_ms = int(os.environ.get("VERIFY_MAX_MS", "300"))
+            if max_ms > 0:
+                before = len(alive)
+                alive = [n for n in alive if 0 < n["latency"] <= max_ms]
+                print(f"[*] 延迟上限 {max_ms}ms: 剔除 {before - len(alive)} 条, 剩余 {len(alive)} 条")
+            alive = alive[:max_nodes]
             for n in alive:
                 n["verified"] = True
             print(f"[*] 真实可用 {len(alive)} 条, 用时 {time.time()-t0:.0f}s")
@@ -493,6 +500,7 @@ def main() -> int:
 
     stats = {k: v for k, v in out_json.items() if k != "nodes"}
     stats["verify_mode"] = "real-proxy" if verify_on else "tcp"
+    stats["max_latency_ms"] = int(os.environ.get("VERIFY_MAX_MS", "300"))
     stats["by_proto"] = {p: sum(1 for n in alive if n["proto"] == p)
                          for p in sorted({n["proto"] for n in alive})}
     with open(os.path.join(out_dir, "stats.json"), "w", encoding="utf-8") as f:

@@ -145,23 +145,25 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     // ---------------------------------------------------------------- 测速
-    fun testAll() {
+    /** fast=true 只测 TCP 端口(秒出), fast=false 走真实代理握手(准但慢) */
+    fun testAll(fast: Boolean = false) {
         if (testing.value || nodes.value.isEmpty()) return
         viewModelScope.launch {
             testing.value = true
-            val sem = Semaphore(if (Latency.realMode) 4 else 24)
+            val real = !fast && Latency.realMode
+            val sem = Semaphore(if (real) 4 else 24)
             val targets = nodes.value
             targets.map { n ->
                 async(Dispatchers.IO) {
                     sem.withPermit {
-                        val ms = Latency.measure(n)
+                        val ms = if (real) Latency.real(n) else Latency.tcp(n.server, n.port)
                         withContext(Dispatchers.Main) { setLatency(n.id, ms) }
                     }
                 }
             }.awaitAll()
             testing.value = false
             val best = nodes.value.filter { it.latency > 0 }.minByOrNull { it.latency }
-            val mode = if (Latency.realMode) "真实可用" else "TCP 端口通"
+            val mode = if (real) "真实可用" else "TCP 端口通"
             setToast(if (best != null) "$mode · 最快 ${best.latency}ms" else "$mode · 无可用节点")
         }
     }
@@ -169,7 +171,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun testOne(id: String) {
         val n = nodes.value.firstOrNull { it.id == id } ?: return
         viewModelScope.launch {
-            val ms = Latency.measure(n)
+            val ms = if (Latency.realMode) Latency.real(n) else Latency.tcp(n.server, n.port)
             setLatency(id, ms)
         }
     }

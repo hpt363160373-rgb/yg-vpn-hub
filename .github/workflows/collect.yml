@@ -47,6 +47,7 @@ jobs:
           VERIFY: "1"
           VERIFY_WORKERS: "20"
           VERIFY_TIMEOUT: "6"
+          VERIFY_MAX_MS: "300"
           XRAY_BIN: "/tmp/xray/xray"
         run: python crawler/collect.py
 

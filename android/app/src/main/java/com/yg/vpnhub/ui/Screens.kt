@@ -169,7 +169,8 @@ fun HomeScreen(vm: AppViewModel, onOpenNodes: () -> Unit) {
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 ActionTile("更新订阅", updating, Icons.Rounded.Refresh, Modifier.weight(1f)) { vm.refresh() }
-                ActionTile("全部测速", testing, Icons.Rounded.Speed, Modifier.weight(1f)) { vm.testAll() }
+                ActionTile("真实测速", testing, Icons.Rounded.Speed, Modifier.weight(1f)) { vm.testAll(false) }
+                ActionTile("快速测速", testing, Icons.Rounded.SwapHoriz, Modifier.weight(1f)) { vm.testAll(true) }
             }
         }
     }
@@ -392,7 +393,8 @@ fun NodesScreen(vm: AppViewModel) {
         ) {
             ProtoChip("全部", filter == "all") { vm.filterProto.value = "all" }
             protos.forEach { p -> ProtoChip(p.uppercase(), filter == p) { vm.filterProto.value = p } }
-            ProtoChip(if (testing) "测速中…" else "全部测速", false) { vm.testAll() }
+            ProtoChip(if (testing) "测速中…" else "快测", false) { vm.testAll(true) }
+            ProtoChip(if (testing) "…" else "真测", false) { vm.testAll(false) }
         }
         LazyColumn(
             Modifier.fillMaxSize(),
