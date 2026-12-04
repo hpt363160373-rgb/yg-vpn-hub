@@ -149,7 +149,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         if (testing.value || nodes.value.isEmpty()) return
         viewModelScope.launch {
             testing.value = true
-            val sem = Semaphore(if (Latency.realMode) 2 else 24)
+            val sem = Semaphore(if (Latency.realMode) 4 else 24)
             val targets = nodes.value
             targets.map { n ->
                 async(Dispatchers.IO) {

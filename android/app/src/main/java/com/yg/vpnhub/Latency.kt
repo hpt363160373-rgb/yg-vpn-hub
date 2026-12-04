@@ -17,7 +17,7 @@ object Latency {
 
     private const val TEST_HOST = "cp.cloudflare.com"
     private const val TEST_PATH = "/generate_204"
-    private val probeLock = Semaphore(2)
+    private val probeLock = Semaphore(4)
 
     val realMode: Boolean get() = XrayBridge.available()
 
