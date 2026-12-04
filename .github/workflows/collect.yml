@@ -45,7 +45,7 @@ jobs:
           PROBE_WORKERS: "64"
           MAX_PER_HOST: "12"
           VERIFY: "1"
-          VERIFY_WORKERS: "10"
+          VERIFY_WORKERS: "20"
           VERIFY_TIMEOUT: "6"
           XRAY_BIN: "/tmp/xray/xray"
         run: python crawler/collect.py

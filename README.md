@@ -3,7 +3,7 @@
 自用节点聚合 + 订阅分发 + 安卓客户端。
 
 ```
-crawler/   节点采集 (每天 02:00 / 每 6h 由 Actions 跑)
+crawler/   节点采集 + 真实代理探测(xray socks5 204) (每天 02:00 / 每 6h 由 Actions 跑)
 dist/      采集结果: sub.txt(sub.txt 为 base64)、sub.json、clash.yaml、nodes.txt、stats.json
 android/   安卓客户端 (Karing 风格界面, Compose)
 ```
