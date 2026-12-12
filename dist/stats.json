@@ -1,12 +1,12 @@
 {
- "updated": "2026-12-11T19:22:06Z",
- "count": 100,
+ "updated": "2026-12-12T07:12:31Z",
+ "count": 122,
  "sources_total": 12,
  "sources_ok": 7,
  "verify_mode": "real-proxy",
  "max_latency_ms": 300,
  "by_proto": {
-  "ss": 97,
+  "ss": 119,
   "vmess": 3
  }
 }
